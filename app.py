@@ -52,30 +52,3 @@ selected_stores = st.sidebar.multiselect("Store(s)", stores, default=stores)
 
 holiday_choice = st.sidebar.radio("Week Type", ["All", "Holiday", "Normal"])
 
-
-ensure_db()
-
-
-@st.cache_data
-def load_from_db():
-    with sqlite3.connect("walmart.db") as conn:
-        sales_df = pd.read_sql("SELECT * FROM walmart_sales", conn)
-        store_df = pd.read_sql("SELECT * FROM store_summary", conn)
-    sales_df["Date"] = pd.to_datetime(sales_df["Date"])
-    return sales_df, store_df
-
-
-df, store_summary = load_from_db()
-
-st.title("Walmart Store Sales Dashboard (45 Stores)")
-st.caption("Powered by Python ETL + SQLite (walmart.db)")
-
-# Sidebar filters
-st.sidebar.header("Dashboard Filters")
-years = sorted(df["Year"].unique())
-selected_years = st.sidebar.multiselect("Year(s)", years, default=years)
-
-stores = sorted(df["Store"].unique())
-selected_stores = st.sidebar.multiselect("Store(s)", stores, default=stores)
-
-holiday_choice = st.sidebar.radio("Week Type", ["All", "Holiday", "Normal"])
