@@ -50,10 +50,16 @@ def _build_db_from_clean_csv() -> None:
         store_summary.to_sql("store_summary", conn, if_exists="replace", index=False)
 
 
-def ensure_db() -> None:
-    """Make sure the SQLite tables exist before the dashboard reads them."""
+@st.cache_resource(show_spinner=False)
+def ensure_db() -> str | None:
+    """Make sure the SQLite tables exist before the dashboard reads them.
+
+    Cached with ``cache_resource`` so the existence check (and the possible
+    ETL rebuild) runs only once per server process instead of on every
+    Streamlit rerun. Returns an error message on failure, else ``None``.
+    """
     if _tables_exist():
-        return
+        return None
 
     try:
         subprocess.run(
@@ -68,18 +74,20 @@ def ensure_db() -> None:
             _build_db_from_clean_csv()
         else:
             detail = getattr(exc, "stderr", None) or str(exc)
-            st.error(
+            return (
                 "Could not build the SQLite database (walmart.db).\n\n"
                 f"Details: {detail}"
             )
-            st.stop()
 
     if not _tables_exist():
-        st.error("The database was created but the expected tables are missing.")
-        st.stop()
+        return "The database was created but the expected tables are missing."
+    return None
 
 
-ensure_db()
+_db_error = ensure_db()
+if _db_error:
+    st.error(_db_error)
+    st.stop()
 
 
 @st.cache_data

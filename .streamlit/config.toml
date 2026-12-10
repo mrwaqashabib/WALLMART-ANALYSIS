@@ -1,0 +1,10 @@
+# Streamlit runtime settings tuned for a fast local dashboard.
+
+[browser]
+# Do not send usage stats at startup. When the network is slow or blocked this
+# can otherwise delay the first page load.
+gatherUsageStats = false
+
+[runner]
+# Send only the diff on reruns so filter changes redraw faster.
+fastReruns = true
