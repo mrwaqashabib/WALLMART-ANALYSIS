@@ -122,21 +122,34 @@ if filtered.empty:
 # Top KPI Cards
 total_sales = filtered["Weekly_Sales"].sum()
 avg_sales = filtered["Weekly_Sales"].mean()
-hol_avg = base[base["Holiday_Label"] == "Holiday"]["Weekly_Sales"].mean()
-norm_avg = base[base["Holiday_Label"] == "Normal"]["Weekly_Sales"].mean()
+hol_avg = base[base["Holiday_Flag"] == 1]["Weekly_Sales"].mean()
+norm_avg = base[base["Holiday_Flag"] == 0]["Weekly_Sales"].mean()
 lift_pct = (
     ((hol_avg - norm_avg) / norm_avg * 100)
     if pd.notna(hol_avg) and pd.notna(norm_avg) and norm_avg > 0
     else 0
 )
 
+if holiday_choice == "Normal":
+    week_metric_label = "Normal Avg Sales"
+    week_metric_val = norm_avg
+    week_metric_delta = f"{-lift_pct:+.1f}% vs Holiday" if pd.notna(norm_avg) and pd.notna(hol_avg) and hol_avg > 0 else None
+elif holiday_choice == "Holiday":
+    week_metric_label = "Holiday Avg Sales"
+    week_metric_val = hol_avg
+    week_metric_delta = f"{lift_pct:+.1f}% vs Normal" if pd.notna(hol_avg) and pd.notna(norm_avg) and norm_avg > 0 else None
+else:
+    week_metric_label = "Holiday Avg Sales"
+    week_metric_val = hol_avg
+    week_metric_delta = f"{lift_pct:+.1f}% vs Normal" if pd.notna(hol_avg) and pd.notna(norm_avg) and norm_avg > 0 else None
+
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Total Sales", f"${total_sales:,.0f}")
 c2.metric("Avg Weekly Sales", f"${avg_sales:,.0f}")
 c3.metric(
-    "Holiday Avg Sales",
-    f"${hol_avg:,.0f}" if pd.notna(hol_avg) else "N/A",
-    f"{lift_pct:+.1f}% vs Normal" if pd.notna(hol_avg) else None,
+    week_metric_label,
+    f"${week_metric_val:,.0f}" if pd.notna(week_metric_val) else "N/A",
+    week_metric_delta,
 )
 c4.metric("Active Stores", f"{filtered['Store'].nunique()} / 45")
 
@@ -166,9 +179,8 @@ with r1_left:
 
 with r1_right:
     st.subheader("Top 10 Stores (Bar Chart)")
-    year_df = df[df["Year"].isin(selected_years)]
     top10 = (
-        year_df.groupby("Store", as_index=False)["Weekly_Sales"]
+        filtered.groupby("Store", as_index=False)["Weekly_Sales"]
         .sum()
         .sort_values("Weekly_Sales", ascending=False)
         .head(10)
